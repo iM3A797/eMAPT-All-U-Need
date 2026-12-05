@@ -1,4 +1,7 @@
 /* eMAPT Line: printed transit-map style. Light paper, flat line colours, signage type. */
+/* Overpass draws the middle dot (·) against the next letter. Borrow a centred one from a system font. */
+@font-face { font-family: "Sep"; unicode-range: U+00B7;
+  src: local("Helvetica Neue"), local("HelveticaNeue"), local("Roboto"), local("Roboto-Regular"), local("Segoe UI"), local("Arial"), local("ArialMT"), local("Liberation Sans"), local("DejaVu Sans"); }
 :root {
   --paper: #f3eee2;
   --paper-2: #e9e2d0;
@@ -12,7 +15,7 @@
   --late: #a86a00;
   --l1: #1f8a4c; --l2: #e0a100; --l3: #1f5fbf; --l4: #e46a1c;
   --l5: #7b3fa0; --l6: #c2337a; --l7: #b3261e; --l8: #5b5a56;
-  --sans: "Overpass", "Helvetica Neue", Arial, sans-serif;
+  --sans: "Sep", "Overpass", "Helvetica Neue", Arial, sans-serif;
   --mono: "Overpass Mono", ui-monospace, Menlo, Consolas, monospace;
   --r: 10px;
   color-scheme: light;
@@ -29,6 +32,9 @@ body {
 }
 a { color: inherit; }
 code, pre, kbd { font-family: var(--mono); font-size: .9em; }
+/* Long commands and URIs wrap instead of pushing the page sideways on a phone. */
+:not(pre) > code { overflow-wrap: anywhere; }
+.opt > span:last-child { min-width: 0; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
 [hidden] { display: none !important; }
@@ -49,7 +55,7 @@ button { font: inherit; color: inherit; }
 .logo-word { font-weight: 800; font-size: 1.15rem; letter-spacing: -.01em; }
 .nav { display: flex; gap: 4px; }
 .nav a {
-  text-decoration: none; font-weight: 600; padding: 6px 12px; border-radius: 999px; color: var(--ink-2);
+  text-decoration: none; font-weight: 600; padding: 6px 12px; border-radius: 999px; color: var(--ink-2); white-space: nowrap;
 }
 .nav a:hover { color: var(--ink); background: var(--paper-2); }
 .nav a.on { color: var(--paper); background: var(--ink); }
@@ -203,7 +209,7 @@ a.st:hover .st-label { text-decoration: underline; }
 .sign-no { margin-left: auto; opacity: .9; }
 .sign-name { font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 900; padding: 16px 18px 0; }
 .sign-topic { margin: 4px 18px 16px; color: var(--ink-2); font-size: 1.05rem; }
-.steps { list-style: none; margin: 0 0 18px; padding: 0; display: flex; gap: 0; scroll-margin-top: 90px; }
+.steps { list-style: none; margin: 0 0 18px; padding: 0; display: flex; gap: 0; scroll-margin-top: calc(var(--toph, 60px) + 24px); }
 .steps li { flex: 1; position: relative; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: .9rem; color: var(--ink-3); padding-top: 4px; }
 .steps li::after { content: ""; flex: 1; height: 4px; background: var(--rule); margin: 0 10px; border-radius: 2px; }
 .steps li:last-child { flex: none; }
@@ -536,7 +542,7 @@ body { overflow-x: clip; }
 .mode b { font-size: 1.05rem; }
 .mode span { color: var(--ink-2); font-size: .92rem; }
 .mode:hover { background: var(--paper-2); }
-.mbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; background: var(--ink); color: var(--paper); border-radius: var(--r); padding: 10px 14px; margin: 0 0 12px; border-bottom: 6px solid var(--c); }
+.mbar { position: sticky; top: var(--toph, 0px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; background: var(--ink); color: var(--paper); border-radius: var(--r); padding: 10px 14px; margin: 0 0 12px; border-bottom: 6px solid var(--c); }
 .mbar-t { font: 600 1rem var(--mono); }
 .mbar-n { flex: 1; font-size: .92rem; opacity: .85; }
 .mbar .btn.ghost { color: var(--paper); border-color: var(--paper); }
@@ -576,8 +582,15 @@ body { overflow-x: clip; }
 .weak { margin: 6px 0 0; padding-left: 20px; }
 .weak li { margin: 2px 0; }
 .tt-nav { font-weight: 700; line-height: 2; }
-.page-sheets h3 { scroll-margin-top: 12px; }
+.page-sheets h3 { scroll-margin-top: calc(var(--toph, 60px) + 12px); }
 .page-sheets pre { font-size: .8rem; }
 @media (max-width: 640px) { .nav a { padding-left: 9px; padding-right: 9px; } }
+/* Narrow phones: the nav gets its own full-width row, so nothing wraps or pushes the page sideways. */
+@media (max-width: 440px) {
+  .top-in { flex-wrap: wrap; row-gap: 6px; padding: 8px 12px 8px; }
+  .nav { order: 3; flex: 1 1 100%; gap: 2px; }
+  .nav a { flex: 1; text-align: center; padding: 6px 4px; }
+  .logo-word, .hud .w { display: inline; }
+}
 @media (max-width: 640px) { .ready .t th, .ready .t td { padding: 6px 4px; font-size: .82rem; } .ready .t .lbadge { display: none; } }
 .brief .credit { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--rule, #d8d1c0); }

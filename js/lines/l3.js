@@ -428,7 +428,7 @@ Row: 0 _id=1, owner=mara.voss, …     (every row: the --where text went into th
     },
     {
       id: "s-provider.3", d: "static",
-      q: "Which adb command reads every row from QuillNote's exported provider.",
+      q: "Which adb command reads every row from QuillNote's exported provider?",
       o: [
         "`adb shell content query --uri content://com.example.quillnote.notes/notes`",
         "`adb shell am start -d content://com.example.quillnote.notes/notes`",

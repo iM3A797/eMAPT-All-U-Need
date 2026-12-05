@@ -122,8 +122,17 @@
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && typeof s.cleared === "object") {
+      const obj = (o) => o && typeof o === "object" && !Array.isArray(o);
+      if (obj(s) && obj(s.cleared)) {
         if (!s.v && s.seen >= 0) s.seen++; // v1 had no Platform 0, so indexes move by one
+        // A damaged or hand-edited save must never break the site: keep only the parts that make sense.
+        Object.keys(s.cleared).forEach((k) => { const v = s.cleared[k]; if (!obj(v) || typeof v.miss !== "number") delete s.cleared[k];
+          else if (v.q !== undefined && !(Array.isArray(v.q) && v.q.length === 2 && v.q.every((n) => Number.isInteger(n) && n >= 0))) delete v.q; });
+        const okH = (h) => obj(h) && [h.pct, h.right, h.n, h.at].every(Number.isFinite);
+        s.mock = obj(s.mock) && Array.isArray(s.mock.history) ? { ...s.mock, history: s.mock.history.filter(okH).map((h) => ({ ...h, cat: obj(h.cat) ? h.cat : {}, d: obj(h.d) ? h.d : {} })) } : undefined;
+        if (!obj(s.mockRun) || !Array.isArray(s.mockRun.ids)) s.mockRun = null;
+        else ["ord", "ans", "pin"].forEach((k) => { if (!obj(s.mockRun[k])) s.mockRun[k] = {}; });
+        if (!obj(s.mock)) delete s.mock;
         return Object.assign(fresh(), s, { v: 2 });
       }
     } catch (e) { /* storage blocked or empty */ }
@@ -815,7 +824,7 @@ ${q.k === "two" ? `<div class="actions"><button class="btn" id="qcheck" disabled
         return `<select class="blank" data-n="${n}" aria-label="Blank ${+n + 1}"><option value="">choose…</option>${shuffle(b.o.map((_, i) => i)).map((i) => `<option value="${i}">${esc(b.o[i])}</option>`).join("")}</select>`;
       });
       el.innerHTML = `<p class="q">${rich(t.prompt)}</p>
-<div class="code"><div class="code-bar"><span>hook.js</span><span>${esc(t.run || "frida -U -f com.example.quillnote -l hook.js")}</span></div><pre class="hookcode">${code}</pre></div>
+<div class="code"><div class="code-bar"><span>${esc(((t.run || "").match(/-l\s+(\S+)/) || [0, "hook.js"])[1])}</span><span>${esc(t.run || "frida -U -f com.example.quillnote -l hook.js")}</span></div><pre class="hookcode">${code}</pre></div>
 <div class="actions"><button class="btn" id="runhook">Run the hook ▸</button><span class="muted small" id="hmsg"></span></div>
 <div class="term-out solo" hidden></div>`;
       const sels = $$(".blank", el), msg = $("#hmsg", el), out = $(".term-out", el);
@@ -927,6 +936,11 @@ ${q.k === "two" ? `<div class="actions"><button class="btn" id="qcheck" disabled
       view.innerHTML = `<a class="back" href="#/line/report">← Reporting line</a><div class="card closed"><p class="kicker">Not loaded</p><h1>eMAPT Central</h1>
 <p>The mock exam could not be loaded. Check your connection and try again.</p><a class="btn" href="#/">Back to the map</a></div>`;
       return;
+    }
+    if (S.mockRun) { // drop questions that no longer exist (an attempt saved by an older version of the site)
+      const R = S.mockRun;
+      R.ids = R.ids.filter((id) => Q[id]);
+      if (!R.ids.length) { S.mockRun = null; save(); } else R.cur = Math.min(Math.max(0, R.cur | 0), R.ids.length - 1);
     }
     if (sub === "results") return mockResults();
     if (S.mockRun) return mockRun();
@@ -1162,6 +1176,7 @@ ${[START, ...ROWS].map((L) => `<section class="passline" style="--c:${L.color}">
         save(); hud(); pagePass();
         $("#pmsg").textContent = `Imported ${Object.keys(cl).length} stamps.`;
       }).catch(() => (msg.textContent = "That file could not be read."));
+      e.target.value = ""; // so choosing the same file again still imports it
     };
     $("#rst").onclick = () => {
       if (!confirm("Erase all stamps and move the train back to Platform 0?")) return;
@@ -1275,6 +1290,10 @@ ${[START, ...ROWS].map((L) => `<section class="passline" style="--c:${L.color}">
     });
     last = { p, a };
   }
+  // Sticky things below the header (the mock exam bar, anchor targets) need its real height, which changes on phones.
+  const topH = () => document.documentElement.style.setProperty("--toph", `${document.querySelector(".top").offsetHeight}px`);
+  addEventListener("resize", topH);
+  topH();
   window.__emapt = { Q, BYID, need }; // read-only handle for the automated tests
   addEventListener("hashchange", route);
   route();
